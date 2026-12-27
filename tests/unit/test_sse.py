@@ -1,9 +1,29 @@
+import pytest
+
 from distill import sse
 
 
-def test_multiline_data_joined():
-    text = 'event: x\ndata: {"a":\ndata: 1}\n\ndata: [DONE]\n\n'
-    assert sse.events(text) == [{"a": 1}]
+@pytest.mark.parametrize("ending", ["\n", "\r\n", "\r"], ids=["LF", "CRLF", "CR"])
+def test_multiline_data_joined(ending):
+    text = ending.join(
+        [
+            "event: x",
+            'data: {"a":',
+            r'data: "first\r\nsecond"}',
+            "",
+            "data: [DONE]",
+            "",
+            'data: {"b": 2}',
+            "",
+            "",
+        ]
+    )
+    assert sse.events(text) == [{"a": "first\r\nsecond"}, {"b": 2}]
+
+
+def test_mixed_line_endings_keep_unicode_separator_in_data():
+    text = 'data: {"a": 1}\r\rdata: {"b":\r\ndata: "first\u2028second"}\n\n'
+    assert sse.events(text) == [{"a": 1}, {"b": "first\u2028second"}]
 
 
 def test_anthropic_tool_use():
