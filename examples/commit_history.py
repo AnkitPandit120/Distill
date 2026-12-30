@@ -12,6 +12,7 @@ request and the message you wrote is the answer. Nothing leaves your machine.
 import re
 import subprocess
 import sys
+from itertools import islice
 
 from distill import config, proxy
 
@@ -41,13 +42,11 @@ def commits(repo):
 def main(repo, limit=240):
     db = config.home() / "distill.db"
     n = 0
-    for diff, msg in commits(repo):
+    for diff, msg in islice(commits(repo), limit):
         req = {"model": "git history", "messages": [{"role": "user", "content": ASK + diff}]}
         resp = {"content": [{"type": "text", "text": msg}], "stop_reason": "end_turn"}
         proxy.record(db, "api", req, resp, 0)  # scrubs secrets, like a live capture
         n += 1
-        if n == limit:
-            break
     print(f"Saved {n} commits to {db}")
 
 

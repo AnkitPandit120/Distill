@@ -81,6 +81,12 @@ def test_limit_counts_only_eligible_commits(repo):
     assert [row[2] for row in saved(repo, limit=2)] == ["docs: newest", "docs: middle"]
 
 
+def test_zero_limit_imports_no_commits(repo):
+    commit(repo, "docs: example", "one\n")
+
+    assert saved(repo, limit=0) == []
+
+
 def test_requests_match_what_the_commit_hook_sends(repo, tmp_path, monkeypatch):
     fake = tmp_path / "distill"
     fake.write_text('#!/bin/sh\ncat > "$0.$$"\necho "docs: explain setup"\n')
