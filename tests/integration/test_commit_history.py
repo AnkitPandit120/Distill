@@ -35,9 +35,9 @@ def repo(tmp_path, monkeypatch):
     return tmp_path / "repo"
 
 
-def saved(repo):
+def saved(repo, **options):
     """Run the example, then (task, request, answer) for each capture."""
-    runpy.run_path(str(EXAMPLE))["main"](str(repo))
+    runpy.run_path(str(EXAMPLE))["main"](str(repo), **options)
     db = store.connect()
     tasks.group(db, 0.15)
     rows = db.execute(
@@ -70,6 +70,15 @@ def test_past_commits_become_commit_message_examples(repo):
         "fix: handle empty input",
     ]
     assert "+token = <SECRET_1>" in rows[0][1]
+
+
+def test_limit_counts_only_eligible_commits(repo):
+    commit(repo, "docs: oldest", "one\n")
+    commit(repo, "docs: middle", "two\n")
+    commit(repo, "chore: bot", "three\n", author="renovate[bot]")
+    commit(repo, "docs: newest", "four\n")
+
+    assert [row[2] for row in saved(repo, limit=2)] == ["docs: newest", "docs: middle"]
 
 
 def test_requests_match_what_the_commit_hook_sends(repo, tmp_path, monkeypatch):
